@@ -10,4 +10,16 @@
   width: 100%;
 }
 
+.stf-remote-debug .remote-debug-status,
+.stf-remote-debug .remote-debug-error {
+  min-height: 34px;
+}
+
+.stf-remote-debug .remote-debug-status {
+  padding-top: 7px;
+}
+
+.stf-remote-debug .remote-debug-error .btn {
+  margin-top: 8px;
+}
 

@@ -1,36 +1,80 @@
-version: "3"
-
 services:
   rethinkdb:
-    container_name: rethinkdb
+    container_name: stf-rethinkdb
     image: rethinkdb:2.4.2
     restart: unless-stopped
+    command:
+      - rethinkdb
+      - --bind
+      - all
+      - --cache-size
+      - "512"
     volumes:
-        - "rethinkdb-data:/data"
-    command: "rethinkdb --bind all --cache-size 2048"
+      - rethinkdb-data:/data
 
   adb:
-    container_name: adb
+    container_name: stf-adb
     image: devicefarmer/adb:latest
+    platform: linux/amd64
     restart: unless-stopped
-    volumes: 
-      - "/dev/bus/usb:/dev/bus/usb"
-    privileged: true
+    volumes:
+      - ${HOME}/.android:/root/.android
 
   stf:
     container_name: stf
-    image: devicefarmer/stf
+    image: devicefarmer/stf:latest
+    restart: unless-stopped
+    depends_on:
+      - rethinkdb
+      - adb
     ports:
       - "7100:7100"
       - "7110:7110"
-      - "7400-7500:7400-7500"
+      - "7400-7410:7400-7410"
+    volumes:
+      - ./lib/cli/device/index.js:/app/lib/cli/device/index.js:ro
+      - ./lib/cli/local/index.js:/app/lib/cli/local/index.js:ro
+      - ./lib/cli/provider/index.js:/app/lib/cli/provider/index.js:ro
+      - ./lib/units/device/plugins/connect.js:/app/lib/units/device/plugins/connect.js:ro
     environment:
-      - TZ='America/Los_Angeles'
-      - RETHINKDB_PORT_28015_TCP=tcp://rethinkdb:28015
-      - STF_ADMIN_EMAIL=<YOUR_EMAIL>
-      - STF_ADMIN_NAME=<YOUR_NAME>
-    restart: unless-stopped
-    command: stf local --adb-host adb --public-ip YOUR_IP --provider-min-port 7400 --provider-max-port 7500
+      TZ: ${TZ:-Asia/Shanghai}
+      RETHINKDB_PORT_28015_TCP: tcp://rethinkdb:28015
+      STF_ADMIN_NAME: ${STF_ADMIN_NAME:-administrator}
+      STF_ADMIN_EMAIL: ${STF_ADMIN_EMAIL:-administrator@fakedomain.com}
+    command:
+      - stf
+      - local
+      - --adb-host
+      - adb
+      - --adb-port
+      - "5037"
+      - --allow-remote
+      - --public-ip
+      - ${STF_PUBLIC_IP:-localhost}
+      - --app-url
+      - ${STF_APP_URL:-http://localhost:7100/}
+      - --auth-url
+      - ${STF_AUTH_URL:-http://localhost:7100/auth/mock/}
+      - --websocket-url
+      - ${STF_WEBSOCKET_URL:-http://localhost:7110/}
+      - --screen-ws-url-pattern
+      - ${STF_SCREEN_WS_URL_PATTERN:-ws://$${publicIp}:$${publicPort}}
+      - --connect-url-pattern
+      - ${STF_CONNECT_URL_PATTERN:-$${publicIp}:$${publicPort}}
+      - --connect-mode
+      - ${STF_CONNECT_MODE:-bridge}
+      - --native-adb-port
+      - ${STF_NATIVE_ADB_PORT:-5555}
+      - --native-adb-interface
+      - ${STF_NATIVE_ADB_INTERFACE:-wlan0}
+      - --native-adb-listen-host
+      - ${STF_NATIVE_ADB_LISTEN_HOST:-0.0.0.0}
+      - --provider-min-port
+      - "7400"
+      - --provider-max-port
+      - "7410"
+      - --serial
+      - ${STF_SERIAL:?Set STF_SERIAL to the ADB device serial}
 
 volumes:
-  rethinkdb-data: {}
+  rethinkdb-data:

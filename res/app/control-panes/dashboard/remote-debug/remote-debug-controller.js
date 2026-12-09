@@ -1,26 +1,61 @@
-module.exports = function RemoteDebugCtrl($scope, $timeout, gettext) {
+module.exports = function RemoteDebugCtrl($scope, gettext) {
+  var remoteConnectPending = false
+  var stopWatchingControl
+
+  function updateState(state, command, error) {
+    // Transaction callbacks may run during an Angular digest.
+    $scope.$evalAsync(function() {
+      $scope.remoteDebugState = state
+      $scope.debugCommand = command || ''
+      $scope.remoteDebugError = error || null
+    })
+  }
+
   function startRemoteConnect() {
-    if ($scope.control) {
-      $scope.control.startRemoteConnect().then(function(result) {
-        var url = result.lastData
-        $scope.$apply(function() {
-          $scope.debugCommand = 'adb connect ' + url
-        })
-      })
-
-      return true
+    if (!$scope.control || remoteConnectPending) {
+      return
     }
-    return false
+
+    remoteConnectPending = true
+    updateState('starting')
+
+    $scope.control.startRemoteConnect()
+      .then(function(result) {
+        var url = result && result.lastData
+
+        if (!url) {
+          throw new Error(gettext('Remote ADB URL was not returned'))
+        }
+
+        remoteConnectPending = false
+        updateState('ready', 'adb connect ' + url)
+      })
+      .catch(function(err) {
+        remoteConnectPending = false
+        updateState(
+          'error'
+        , null
+        , err && err.message || gettext('Unable to start remote ADB')
+        )
+      })
   }
 
-  // TODO: Remove timeout and fix control initialization
-  if (!startRemoteConnect()) {
-    $timeout(function() {
-      if (!startRemoteConnect()) {
-        $timeout(startRemoteConnect, 1000)
-      }
-    }, 200)
-  }
+  $scope.remoteDebugState = 'starting'
+  $scope.retryRemoteConnect = startRemoteConnect
+
+  stopWatchingControl = $scope.$watch('control', function(control) {
+    if (control) {
+      stopWatchingControl()
+      stopWatchingControl = null
+      startRemoteConnect()
+    }
+  })
+
+  $scope.$on('$destroy', function() {
+    if (stopWatchingControl) {
+      stopWatchingControl()
+    }
+  })
 
   $scope.$watch('platform', function(newValue) {
     if (newValue === 'native') {

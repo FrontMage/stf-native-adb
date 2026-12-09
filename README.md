@@ -137,6 +137,26 @@ An example standalone [docker-compose.yaml](docker-compose.yaml) file is also pr
 
 You should now be ready to [build](#building) or [run](#running) STF.
 
+## Native ADB relay
+
+This fork adds an optional native ADB TCP relay for remote debugging tools
+such as scrcpy. The default `bridge` mode retains the upstream behavior. To
+enable native mode, use `--connect-mode native`, configure
+`--connect-url-pattern` for your public forwarding endpoint, and forward the
+provider's allocated connect ports. `--native-adb-bin`, `--native-adb-port`,
+`--native-adb-interface` and `--native-adb-listen-host` configure the relay.
+
+The provider must be able to reach the device's Wi-Fi ADB port. For USB
+devices the relay attempts to enable TCP ADB when necessary; restarting adbd
+can briefly disconnect the device. ADB clients may need authorization on the
+device. Remote debugging is available while the device is in use, and the
+relay stops on release. Reconnect after the device changes Wi-Fi addresses.
+
+The Docker Compose configuration requires `STF_SERIAL` to identify the
+device, and uses the bridge mode unless `STF_CONNECT_MODE=native` is set.
+Review the host, container and forwarding network configuration before use.
+The mock authentication mode is intended for development, not public access.
+
 Note that while Mac OS can be used for development, it doesn't provide a very reliable experience in production due to (presumed) bugs in ADB's Mac OS implementation. We use [CoreOS](https://coreos.com/) but any Linux or BSD distribution should do fine.
 
 ## Installation

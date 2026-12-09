@@ -5,5 +5,13 @@
     help-icon(topic='Remote-Debug', uib-tooltip='{{remoteDebugTooltip | translate}}')
 
   .widget-content.padded
-    .form-inline
+    .remote-debug-status.text-muted(ng-if='remoteDebugState === "starting"')
+      i.fa.fa-spinner.fa-spin.fa-fw
+      span(translate) Starting remote ADB...
+    .form-inline(ng-if='remoteDebugState === "ready"')
       textarea(readonly, rows='1', ng-model='debugCommand', msd-elastic, text-focus-select).form-control.remote-debug-textarea
+    .remote-debug-error(ng-if='remoteDebugState === "error"')
+      .text-danger {{remoteDebugError}}
+      button.btn.btn-sm.btn-primary-outline(type='button', ng-click='retryRemoteConnect()')
+        i.fa.fa-refresh.fa-fw
+        span(translate) Retry
