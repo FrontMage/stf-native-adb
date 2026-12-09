@@ -152,7 +152,7 @@
     "gulp-angular-gettext": "^2.1.0",
     "gulp-eslint": "^4.0.2",
     "gulp-jsonlint": "^1.0.2",
-    "gulp-protractor": "^3.0.0",
+    "gulp-protractor": "^4.1.1",
     "gulp-pug": "^4.0.1",
     "gulp-run": "^1.6.12",
     "gulp-util": "^3.0.7",
