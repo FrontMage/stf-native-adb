@@ -176,7 +176,7 @@
     "memory-fs": "^0.3.0",
     "node-libs-browser": "^2.2.1",
     "phantomjs-prebuilt": "^2.1.16",
-    "protractor": "^5.4.1",
+    "protractor": "^7.0.0",
     "protractor-html-reporter-2": "1.0.4",
     "sass": "^1.82.0",
     "sass-loader": "^16.0.4",
